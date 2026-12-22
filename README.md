@@ -1,3 +1,17 @@
+# MANET Routing Protocol Comparison (NS-3)
+
+Compares the AODV, DSDV and OLSR routing protocols in NS-3 under identical mobile ad hoc network conditions: random waypoint mobility, CBR/UDP traffic, measuring packet delivery ratio, end-to-end delay and throughput as node count changes.
+
+## Results
+
+AODV performed better in dynamic networks, OLSR in stable ones, and DSDV had higher routing overhead. The result graphs are in the documentation below.
+
+## Tech
+
+C++, NS-3
+
+---
+
 # 📡 MANET Routing Protocol Comparison using NS-3
 
 ## 🧭 Overview
