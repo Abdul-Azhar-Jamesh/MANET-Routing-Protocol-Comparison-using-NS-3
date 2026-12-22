@@ -1,120 +1,116 @@
 # MANET Routing Protocol Comparison (NS-3)
 
-Compares the AODV, DSDV and OLSR routing protocols in NS-3 under identical mobile ad hoc network conditions: random waypoint mobility, CBR/UDP traffic, measuring packet delivery ratio, end-to-end delay and throughput as node count changes.
+An NS-3 simulation that runs a mobile ad hoc network (MANET) with different
+routing protocols — AODV, DSDV, OLSR, and also DSR — and measures packet
+delivery ratio (PDR), average end-to-end delay, and throughput.
 
-## Results
-
-AODV performed better in dynamic networks, OLSR in stable ones, and DSDV had higher routing overhead. The result graphs are in the documentation below.
+> **Read the results with care.** The saved numbers in
+> `results/manet-results.csv` do not come from identical traffic loads (see
+> Limits), so they do not support a fair ranking of the protocols.
 
 ## Tech
 
-C++, NS-3
+C++ (NS-3), Python with pandas and Matplotlib for plotting.
+The NS-3 version used for the saved results is not recorded.
 
----
+## Repository structure
 
-# 📡 MANET Routing Protocol Comparison using NS-3
+```text
+.
+├── simulation/
+│   └── manet-comparison.cc   # NS-3 simulation program
+├── scripts/
+│   └── plot-results.py       # Plots results/manet-results.csv
+├── results/
+│   ├── manet-results.csv     # Saved run summaries (60–130 nodes)
+│   ├── pdr_vs_nodes.png
+│   ├── delay_vs_nodes.png
+│   └── throughput_vs_nodes.png
+├── requirements.txt          # pandas, matplotlib (for plotting)
+├── .gitignore
+└── README.md
+```
 
-## 🧭 Overview
+## Simulation setup (defaults in the code)
 
-This project presents a comparative performance study of three popular MANET routing protocols:
+- Nodes: 50 by default (`--nWifis`), placed randomly in a 1500 m × 900 m area
+- Mobility: random waypoint, speed 1–20 m/s, pause 2 s
+- Radio: IEEE 802.11b ad hoc Wi-Fi
+- Traffic: 10 UDP constant-rate flows (`--nFlows`), 1024-byte packets,
+  0.128 Mbps per flow (`--dataRate`), running from 1 s to the end
+- Simulation time: 150 s (`--simTime`)
+- Metrics come from NS-3 FlowMonitor: PDR = received/sent packets,
+  delay = mean of the per-flow average delays, throughput = received bits
+  divided by the full simulation time
 
-- **AODV** (Ad hoc On-Demand Distance Vector)  
-- **DSDV** (Destination-Sequenced Distance Vector)  
-- **OLSR** (Optimized Link State Routing)
+## Run
 
-All protocols are evaluated under identical simulation conditions using the **NS-3 network simulator** to analyze their behavior in mobile ad-hoc networks.
-
----
-
-## 🎯 Objectives
-
-- Design reproducible MANET simulation experiments in NS-3  
-- Compare reactive and proactive routing protocols  
-- Evaluate protocols using standard performance metrics:
-  - Packet Delivery Ratio (PDR)
-  - End-to-End Delay
-  - Throughput
-- Analyze performance trade-offs under node mobility  
-
----
-
-## 🧪 Experimental Setup
-
-- **Simulator:** NS-3  
-- **Network Type:** Mobile Ad-hoc Network (MANET)  
-- **Protocols Compared:** AODV, DSDV, OLSR  
-- **Mobility Model:** Random Waypoint  
-- **Traffic Type:** CBR over UDP  
-- **Evaluation Metrics:**
-  - Packet Delivery Ratio  
-  - Average End-to-End Delay  
-  - Throughput  
-
-All simulations are run with the **same topology, number of nodes, mobility pattern, and traffic configuration** to ensure a **fair and controlled comparison**.
-
----
-
-## 🔬 Methodology
-
-1. Configure a common MANET scenario in NS-3  
-2. Run the simulation separately using:
-   - AODV
-   - DSDV
-   - OLSR
-3. Collect trace files for each run  
-4. Compute:
-   - Packet Delivery Ratio
-   - End-to-End Delay
-   - Throughput  
-5. Compare and analyze the results  
-
-
----
-
-## ▶️ How to Run
-
-1. Install **NS-3**
-2. Copy the script(s) into your NS-3 workspace
-3. Run:
+Copy the program into the `scratch/` folder of an NS-3 tree, then run it
+from the NS-3 root (modern NS-3 uses `./ns3`; very old versions used
+`./waf`):
 
 ```bash
-./waf --run "your-script-name"
+cp simulation/manet-comparison.cc <ns-3>/scratch/
+cd <ns-3>
+./ns3 run "manet-comparison --protocol=aodv --nWifis=60"
 ```
-## 📊 Results
 
-### 📉 End-to-End Delay vs Number of Nodes
-<img src="https://github.com/user-attachments/assets/a904989f-c040-4e7b-898e-4672ed815eaa" width="400"/>
+`--protocol` accepts `aodv`, `dsdv`, `olsr`, or `dsr`. Each run appends one
+row to `manet-results.csv` in the current directory and also writes a
+FlowMonitor XML file and per-node pcap traces — delete or move the CSV
+before a fresh sweep so old rows are not mixed in, and expect the pcap
+files to be large. To reproduce the saved sweep shape (60–130 nodes):
 
-### 📈 Packet Delivery Ratio vs Number of Nodes
-<img src="https://github.com/user-attachments/assets/7f1245c1-e05c-4bc8-ace9-c6ee2409a9a5" width="400"/>
+```bash
+for p in aodv dsdv olsr; do
+  for n in 60 70 80 90 100 110 120 130; do
+    ./ns3 run "manet-comparison --protocol=$p --nWifis=$n"
+  done
+done
+```
 
-### 🚀 Throughput vs Number of Nodes
-<img src="https://github.com/user-attachments/assets/38183c1f-8b28-4cd7-8415-c937b2d2fe5c" width="400"/>
+Then copy the resulting `manet-results.csv` to `results/` and plot:
 
----
+```bash
+python -m pip install -r requirements.txt
+python scripts/plot-results.py
+```
 
-## 🧠 Observations
+> The C++ program writes the short CSV headers `Throughput,Delay,PDR`
+> (the form in the saved CSV), and `scripts/plot-results.py` also accepts
+> the older long headers (`Throughput (Mbps)`, `Average Delay (s)`,
+> `Packet Delivery Ratio (%)`), so fresh and older CSVs both plot. The
+> plot script reads and writes in `results/`, resolved from its own
+> location, so it can be run from any working directory.
 
-- **AODV** performs well in highly dynamic networks due to on-demand route discovery  
-- **OLSR** performs better in relatively stable networks due to proactive routing  
-- **DSDV** shows higher overhead when topology changes frequently  
+## Saved results
 
----
+`results/manet-results.csv` holds one row per protocol at 60, 70, …, 130
+nodes, and the three PNGs plot it. As saved:
 
-## 🛠️ What This Project Demonstrates
+- OLSR has the highest PDR at every node count (38.7% at 60 nodes rising to
+  70.8% at 130).
+- DSDV has the lowest PDR (3.1–4.4%) and the lowest average delay
+  (0.012–0.019 s).
+- AODV sits in between on PDR (12.5–28.7%), has the highest delay
+  (0.19–0.38 s), and its throughput swings widely (0.036–0.178 Mbps).
 
-- Understanding of MANET routing protocols  
-- Hands-on experience with NS-3 simulations  
-- Performance evaluation of network protocols  
-- Experimental comparison under controlled conditions  
+These are descriptions of the saved file, not conclusions about the
+protocols, because of the problems below.
 
----
+## Limits
 
-## 🚀 Future Work
-
-- Test with different node densities and mobility speeds  
-- Add more routing protocols  
-- Automate batch simulations and result analysis  
-
----
-
+- **The saved runs were not under identical load.** Sent-packet totals
+  differ hugely by protocol (OLSR ≈ 2,900–3,250; DSDV = 23,120 in every
+  row; AODV ≈ 26,000–35,600), while the default traffic settings imply
+  roughly 23,000 sent packets. PDR and throughput comparisons across
+  protocols are therefore not fair as saved.
+- The AODV rows for 100 and 110 nodes have identical sent/received counts,
+  delay, and PDR, which suggests a copied row.
+- DSDV and OLSR rows change very smoothly from row to row; how they were
+  produced is not documented, and no NS-3 version, seed, or run commands
+  were recorded, so the saved results cannot be reproduced exactly.
+- Only one mobility setting was tested, so nothing here shows which
+  protocol is better in "stable" vs "dynamic" networks, and routing
+  overhead was not measured.
+- There are no tests and no licence file yet.
